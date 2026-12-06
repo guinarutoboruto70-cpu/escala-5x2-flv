@@ -47,7 +47,7 @@ const W=[3,1,4,1,1]; // Seg 3, Ter 1, Qua 4 (quarta verde), Qui 1, Sex 1
 const START='2026-11-23'; // início do regime 5x2 (1ª segunda-feira)
 const KEY0='escala5x2_flv_v1',KEYG='escala5x2_flv_v1_gerente';const KEYA='escala5x2_abertura',KEYF='escala5x2_fechamento';const kp=p=>p==='gerente'?KEYG:p==='abertura'?KEYA:p==='fechamento'?KEYF:KEY0;let KEY=KEY0;const OLD='escala_domingo_flv_v1',CLOUD='https://escala-atacadao--escalaflv.replit.app/api/state';
 const NOMES=['Seg','Ter','Qua','Qui','Sex','Sáb','Dom'];
-const S0=()=>({colabs:[],grid:{},inicio:'2026-11-23',semanas:5,inv:'',invDia:1,tema:'',cap:[3,3,3,4,4],alvoA:[0,3,3,0,0],segN:[3,2,2,2,2],capv:2,seed:0,edita:false,prev:'',filtro:'Todos',edit:null,tab:'escala',historico:[],ajustesManuais:{},imprimirFerias:false,perfil:'',setor:'',perfilTemp:''});let S=S0();
+const S0=()=>({colabs:[],grid:{},inicio:'2026-11-23',semanas:5,inv:'',invDia:1,tema:'',cap:[3,3,3,4,4],alvoA:[0,3,3,0,0],segN:[3,3,3,3,3],capv:2,seed:0,edita:false,prev:'',filtro:'Todos',edit:null,tab:'escala',historico:[],ajustesManuais:{},imprimirFerias:false,perfil:'',setor:'',perfilTemp:''});let S=S0();
 if(S.capv!==2){S.cap=[3,3,3,4,4];S.capv=2} // novos limites: 3 por dia, Qui/Sex até 4
 const save=()=>{if(!S.perfil)return;try{localStorage.setItem(KEY,JSON.stringify({colabs:S.colabs,grid:S.grid,inicio:S.inicio,semanas:S.semanas,inv:S.inv,invDia:S.invDia,tema:S.tema,cap:S.cap,alvoA:S.alvoA,segN:S.segN,historico:S.historico||[],ajustesManuais:S.ajustesManuais||{},perfil:S.perfil||'',setor:S.setor||'',capv:S.capv}))}catch(e){}};
 const dt=s=>new Date(s+'T12:00:00');
@@ -133,14 +133,7 @@ function gerar(only,outra){
       const base=cand.filter(o=>fds(c).slice(0,k).every(i=>o.includes(i))&&(c.cargo!=='Encarregado'||o.every(i=>!outros.some(x=>(S.grid[x.id]||{})[add(seg,i)]))));
       // Folgas fixas entram na contagem. Não ultrapassa a meta da Abertura
       // (terça/quarta) nem o limite do dia, salvo quando a própria folga é fixa.
-      const limite=o=>o.every(i=>{
-        const alvo=c.turno==='Abertura'?(+S.alvoA[i]||0):0;
-        const lim=(i===0&&S.segN&&S.segN[w]!==undefined&&S.segN[w]!=='')?+S.segN[w]:(alvo||S.cap[i]);
-        if(i===0 && w > 0 && fd(c) !== 0) {
-          return fds(c).slice(0,k).includes(i);
-        }
-        return load[c.turno][i]+1<=lim||fds(c).slice(0,k).includes(i);
-      });
+      const limite=o=>o.every(i=>{const alvo=c.turno==='Abertura'?(+S.alvoA[i]||0):0;const lim=(i===0&&S.segN&&S.segN[w]!==undefined&&S.segN[w]!=='')?+S.segN[w]:(alvo||S.cap[i]);return load[c.turno][i]+1<=lim||fds(c).slice(0,k).includes(i)});
       let pool=base.filter(o=>limite(o)&&ok(o));
       if(!pool.length){S.avisos.push(c.nome+': sem opção que cumpra todas as regras na semana de '+br(seg));pool=base.filter(ok);if(!pool.length)pool=base.length?base:cand}
       const cost=o=>o.reduce((s,i)=>s+(load[c.turno][i]+1)*W[i]*(inv&&i<2?3:1)+(load[c.turno][i]>=S.cap[i]?1000:0)+(load[c.turno][i]>=Math.min(3,S.cap[i])?20:0)+((c.turno==='Abertura'&&+S.alvoA[i]&&load[c.turno][i]>=+S.alvoA[i])?80:0),0)+(sun?0:(4-o[o.length-1])*1.5)+(S.seed?(hs(c.id+w+o.join()+S.seed)%300)/100:0); // limite por dia + inventário + 2ª folga mais tarde (dá folga de encaixe na semana seguinte) + variação
